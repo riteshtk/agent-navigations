@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  nav-sidecar:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Required: point upstream calls at real APIs
+      NAV_UPSTREAM_OPENAI: "https://api.openai.com"
+      NAV_UPSTREAM_ANTHROPIC: "https://api.anthropic.com"
+
+      # Optional: set a default agent_id (or pass X-Nav-Agent-Id header per request)
+      NAV_AGENT_ID: ""
+
+      # Optional: write audit logs to a file instead of stdout
+      NAV_LOG_DIR: "/var/log/nav"
+
+      # Optional: disable reactive enforcement (proactive only)
+      NAV_ENFORCE_REACTIVE: "true"
+    volumes:
+      # Mount your policies directory here
+      - ./policies:/app/policies:ro
+      # Mount a writable log directory (remove if using stdout)
+      - nav-logs:/var/log/nav
+
+volumes:
+  nav-logs:
+
+# ---------------------------------------------------------------------------
+# Usage with your agent (environment variable — no code changes needed):
+#
+#   OpenAI-compatible agents (LangChain, AutoGen, CrewAI, ChatGPT plugins...):
+#     OPENAI_BASE_URL=http://nav-sidecar:8080/openai/v1
+#
+#   Anthropic SDK agents (Claude, LangChain with Anthropic...):
+#     ANTHROPIC_BASE_URL=http://nav-sidecar:8080/anthropic
+#
+#   Agent identity (choose one):
+#     X-Nav-Agent-Id: loan-processor   # HTTP header on each request
+#     NAV_AGENT_ID=loan-processor      # env var (applies to all requests)
+# ---------------------------------------------------------------------------
